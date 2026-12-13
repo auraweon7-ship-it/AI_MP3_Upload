@@ -31,6 +31,7 @@ function doPost(e) {
 }
 
 const ACTIONS = {
+  ping: function () { return { service: 'voice-submit', version: 2 }; },
   getAssignment: function (b) { return { assignment: publicView_(getAsg_(b.id)) }; },
   submit: submit_,
   adminLogin: function (b) { auth_(b); return {}; },
