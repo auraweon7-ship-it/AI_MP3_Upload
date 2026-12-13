@@ -84,8 +84,9 @@ flowchart LR
 
 ```
 AI_MP3_Upload/
+├── index.html              # 웹앱 전체 (단일 HTML) — GitHub Pages 루트 주소용
 ├── web/
-│   └── index.html          # 웹앱 전체 (단일 HTML)
+│   └── index.html          # 위와 같은 파일 (로컬 미리보기·Netlify용)
 ├── apps-script/
 │   ├── Code.gs             # 백엔드 (Google Apps Script)
 │   └── appsscript.json     # Apps Script 매니페스트
@@ -136,8 +137,10 @@ window.APP_CONFIG = {
 2. Source: **Deploy from a branch** → Branch: `main` / `/ (root)` → **Save**
 3. 1~2분 후 접속 주소:
    ```
-   https://auraweon7-ship-it.github.io/AI_MP3_Upload/web/index.html
+   학생:   https://auraweon7-ship-it.github.io/AI_MP3_Upload/?a=과제ID   (QR코드가 자동 생성)
+   교수자: https://auraweon7-ship-it.github.io/AI_MP3_Upload/?admin
    ```
+   > 루트 `index.html`과 `web/index.html`은 같은 파일입니다. `API_URL`을 수정할 때는 **루트 `index.html`** 을 고치세요 (Pages가 이 파일을 사용).
 
 **방법 B. Netlify Drop**
 
