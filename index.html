@@ -117,7 +117,8 @@ audio { width: 100%; margin-bottom: 10px; }
 .qr-box { text-align: center; }
 .qr-box canvas.poster { width: 100%; max-width: 360px; height: auto; border: 1px solid var(--line); border-radius: 10px; }
 .url-line { display: flex; gap: 6px; margin: 12px 0; }
-.url-line input { margin: 0; font-size: 13px; padding: 8px 10px; }
+.url-line input { margin: 0; font-size: 13px; padding: 8px 10px; min-width: 0; flex: 1; }
+.url-line .btn { flex-shrink: 0; white-space: nowrap; }
 .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 20px 0; }
 
 /* 인쇄: QR 포스터만 출력 */
@@ -867,8 +868,18 @@ function startAdmin() {
   function drawPoster(a, url) {
     const cv = $('poster');
     const ctx = cv.getContext('2d');
-    const W = cv.width, H = cv.height;
+    const W = cv.width;
     const font = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+
+    // 1) 과제명 줄 수를 먼저 재고, 내용에 맞춰 포스터 높이를 정함 (아래 빈 여백 제거)
+    ctx.font = '800 64px ' + font;
+    const titleLines = wrapText(ctx, a.title, W - 140).slice(0, 2);
+    const size = 840, qx = (W - size) / 2;
+    const qy = 140 + titleLines.length * 80 + 60;
+    const H = qy + size + 30 + 60 + 50 + 30 + 46 + 80;
+    cv.height = H; // 높이를 바꾸면 캔버스가 초기화되므로 그리기 전에 설정
+
+    // 2) 그리기
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
 
@@ -876,20 +887,18 @@ function startAdmin() {
     ctx.fillText('녹음 과제 제출', W / 2, 70);
 
     ctx.fillStyle = '#16181d'; ctx.font = '800 64px ' + font;
-    let y = 140;
-    wrapText(ctx, a.title, W - 140).slice(0, 2).forEach(function (l) { ctx.fillText(l, W / 2, y); y += 80; });
+    titleLines.forEach(function (l, i) { ctx.fillText(l, W / 2, 140 + i * 80); });
 
     const qr = makeQrCanvas(url);
-    const size = 840, qx = (W - size) / 2, qy = Math.max(y + 30, 330);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(qx - 30, qy - 30, size + 60, size + 60);
     ctx.strokeStyle = '#e3e5ea'; ctx.lineWidth = 4; ctx.strokeRect(qx - 30, qy - 30, size + 60, size + 60);
     if (qr) ctx.drawImage(qr, qx, qy, size, size);
 
-    let ty = qy + size + 70;
-    ctx.fillStyle = '#16181d'; ctx.font = '700 46px ' + font;
+    let ty = qy + size + 30 + 60;
+    ctx.fillStyle = '#16181d'; ctx.font = '700 50px ' + font;
     ctx.fillText('스마트폰 카메라로 QR코드를 촬영하세요', W / 2, ty);
-    ty += 70;
-    ctx.fillStyle = '#6b7280'; ctx.font = '400 34px ' + font;
+    ty += 50 + 30;
+    ctx.fillStyle = '#6b7280'; ctx.font = '500 40px ' + font;
     ctx.fillText('학과 · 전공 · 학번 · 성명 입력 → 녹음 → 제출', W / 2, ty);
     return cv;
   }
