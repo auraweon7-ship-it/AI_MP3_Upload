@@ -333,17 +333,24 @@ window.APP_CONFIG = {
   }
   function cleanPart(v) { return String(v || '').replace(/[\\\/:*?"<>|_\r\n\t]/g, '-').replace(/\s+/g, '').slice(0, 40); }
 
+  // 데모 모드에서는 과제가 교수자 브라우저에만 있으므로, QR 주소에 담긴 과제명(t)·안내문(n)으로 학생 화면을 띄움
+  function demoFromUrl(id) {
+    const q = new URLSearchParams(location.search);
+    if (q.get('a') !== id || !q.get('t')) return null;
+    return { id: id, title: q.get('t'), note: q.get('n') || '', active: true };
+  }
+
   async function callDemo(action, p) {
     await new Promise(function (r) { setTimeout(r, 300); });
     const map = demoLoad();
     switch (action) {
       case 'getAssignment': {
-        const a = map[p.id];
-        if (!a) throw new Error('존재하지 않거나 삭제된 과제입니다. (데모: admin.html에서 과제를 먼저 만드세요)');
+        const a = map[p.id] || demoFromUrl(p.id);
+        if (!a) throw new Error('존재하지 않거나 삭제된 과제입니다. 교수자에게 새 QR코드를 요청하세요.');
         return { ok: true, assignment: a };
       }
       case 'submit': {
-        const a = map[p.id];
+        const a = map[p.id] || demoFromUrl(p.id);
         if (!a) throw new Error('존재하지 않는 과제입니다.');
         if (!a.active) throw new Error('현재 제출이 마감된 과제입니다.');
         const fileName = [cleanPart(p.major), cleanPart(p.studentId), cleanPart(p.name), today()].join('_') + '.mp3';
@@ -688,7 +695,8 @@ function startStudent() {
       const data = await blobToBase64(rec.blob);
       const res = await api('submit', Object.assign({ id: asgId, data: data }, info));
       $('doneFile').textContent = res.fileName;
-      $('doneTime').textContent = '제출 시각: ' + new Date().toLocaleString('ko-KR');
+      $('doneTime').textContent = '제출 시각: ' + new Date().toLocaleString('ko-KR') +
+        (window.App.DEMO ? '\n\n⚠ 데모 모드: 파일이 이 기기에만 다운로드되었고 교수자에게는 전송되지 않았습니다.' : '');
       clearRecording();
       renderState();
       show('stepDone');
@@ -719,10 +727,14 @@ function startAdmin() {
   let current = null; // QR 표시 중인 과제
 
 
-  function studentUrl(id) {
+  function studentUrl(a) {
     const base = CFG.STUDENT_URL || (location.origin + location.pathname);
     const u = new URL(base, location.href);
-    u.searchParams.set('a', id);
+    u.searchParams.set('a', a.id);
+    if (window.App.DEMO) { // 데모: 학생 폰에서도 과제가 보이도록 과제 정보를 주소에 포함
+      u.searchParams.set('t', a.title);
+      if (a.note) u.searchParams.set('n', a.note);
+    }
     return u.href;
   }
 
@@ -885,6 +897,10 @@ function startAdmin() {
 
     ctx.fillStyle = '#1f4fd8'; ctx.font = '700 44px ' + font;
     ctx.fillText('녹음 과제 제출', W / 2, 70);
+    if (window.App.DEMO) { // 데모 QR을 실제 수업에 배포하지 않도록 표시
+      ctx.fillStyle = '#e5383b'; ctx.font = '700 30px ' + font;
+      ctx.fillText('테스트용 QR (데모 모드) — 제출 파일이 드라이브에 저장되지 않음', W / 2, 24);
+    }
 
     ctx.fillStyle = '#16181d'; ctx.font = '800 64px ' + font;
     titleLines.forEach(function (l, i) { ctx.fillText(l, W / 2, 140 + i * 80); });
@@ -906,7 +922,7 @@ function startAdmin() {
   function showQr(a) {
     if (!a) return;
     current = a;
-    const url = studentUrl(a.id);
+    const url = studentUrl(a);
     drawPoster(a, url);
     $('qrUrl').value = url;
     $('qrEmpty').classList.add('hidden');
